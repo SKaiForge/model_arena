@@ -31,24 +31,35 @@ uvicorn app.main:app --reload
 
 The health endpoint is available at <http://localhost:8000/health>.
 
-`GET /models` lists model IDs exposed by the DigitalOcean inference endpoint as
-`{"models": [...]}`. `POST /experiments` accepts a `prompt` and between two
-and six distinct `model_ids`, stores a queued job in SQLite, and returns its
-ID. Inference runs concurrently in the background. Poll
-`GET /experiments/{id}` for `queued`, `running`, `completed`, or `failed`
-status. `GET /experiments` returns the saved history, newest first, including
-the prompt, model IDs, status, and results for each experiment. The prototype
-does not have authentication or separate user accounts, so history is shared
-by whoever uses the configured SQLite database. Completed results include output, measured latency, and total tokens
-when the provider reports usage. A judge is selected randomly from the
-configured open-model candidates, excluding models in the comparison. The
-judge scores relevance, accuracy, and conciseness using both pointwise and
-listwise evaluation; pointwise values populate `metrics`, while listwise
-values and judge errors are returned under `evaluation`. Faithfulness is not
-evaluated or shown in the UI, and cost remains `null`. Individual inference
-failures appear in that model's `error` field. Judge calls add inference
-requests and may incur usage charges. The default database is
-`backend/experiments.sqlite3`; set `EXPERIMENTS_DB_PATH` to use a different
+#### API
+
+- `GET /models` lists model IDs exposed by the DigitalOcean inference endpoint
+  as `{"models": [...]}`.
+- `POST /experiments` accepts a `prompt` and two to six distinct `model_ids`,
+  stores a queued experiment in SQLite, and returns its ID.
+- `GET /experiments/{id}` returns the experiment status: `queued`, `running`,
+  `completed`, or `failed`.
+- `GET /experiments` returns saved history, newest first, including each
+  experiment's prompt, model IDs, status, and results.
+
+#### Execution and evaluation
+
+Inference runs concurrently in the background. Completed results include
+model output, measured latency, and total tokens when reported by the provider.
+Individual inference failures appear in that model's `error` field.
+
+A judge is selected randomly from the configured open-model candidates,
+excluding models in the comparison. It scores relevance, accuracy, and
+conciseness using pointwise and listwise evaluation. Pointwise scores populate
+`metrics`; listwise scores and evaluation errors are returned under
+`evaluation`. Faithfulness is not evaluated or shown in the UI, and cost
+remains `null`. Judge calls add inference requests and may incur usage charges.
+
+#### History and persistence
+
+The prototype has no authentication or separate user accounts, so history is
+shared by users of the same configured SQLite database. The default database
+is `backend/experiments.sqlite3`; set `EXPERIMENTS_DB_PATH` to use a different
 file. Jobs run as in-process FastAPI background tasks, so keep the backend
 running while experiments are executing.
 
@@ -65,16 +76,32 @@ set +a
 streamlit run frontend/app.py
 ```
 
-The frontend checks the backend health endpoint, loads available models, and
-lets you submit a prompt for two to six selected models. It creates an
-experiment and polls for completion, then shows pointwise scores, separate
-listwise scores, a weighted answer-quality score, individual quality metrics,
-inference metrics, and expandable answers. The sidebar also lists previous
-experiments and lets you reopen their saved results. The answer-quality score
-combines pointwise relevance, accuracy, and conciseness using configurable
-relative weights in the sidebar. Cost calculation and ranking across efficiency
-metrics are not implemented yet. To use a different backend address, update
-`BACKEND_URL` in `.env` before starting Streamlit.
+The frontend checks backend health, loads available models, and lets you submit
+a prompt for two to six selected models. It creates an experiment and polls
+until it completes or fails.
+
+#### Results
+
+- The comparison table shows the weighted answer-quality score, relevance,
+  accuracy, conciseness, latency, token usage, cost, and status.
+- Model details appear before the table. Two or three model results are shown
+  side by side; four to six are shown in expandable cards.
+- Model details and the table have separate sort controls. Each can be sorted
+  by answer quality, relevance, accuracy, conciseness, latency, token count, or
+  cost.
+- Model details include pointwise and listwise scores, judge information,
+  inference metrics, and the model's response.
+
+The answer-quality score combines pointwise relevance, accuracy, and
+conciseness using configurable relative weights in the sidebar. Cost
+calculation and a combined efficiency ranking are not implemented; the table
+can still be sorted by the individual latency, token, and cost fields.
+
+#### Experiment history and configuration
+
+The sidebar lists previous experiments and lets you reopen their saved
+results. To use a different backend address, update `BACKEND_URL` in `.env`
+before starting Streamlit.
 
 Run frontend tests from the `frontend/` directory:
 
