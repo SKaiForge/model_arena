@@ -1,9 +1,5 @@
 # Model Arena
 
-See [the design document](docs/design.md) for scope, result scoring, evaluation,
-and implementation details, and the [product roadmap](docs/roadmap.md) for
-future phases.
-
 A local prototype for comparing language models. The setup contains a FastAPI
 backend and a Streamlit frontend. The backend lists DigitalOcean models, runs
 inference comparisons, and evaluates answers with an LLM judge.
