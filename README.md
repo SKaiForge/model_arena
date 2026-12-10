@@ -10,18 +10,36 @@ inference comparisons, and evaluates answers with an LLM judge.
 
 ## Run locally
 
-Open two terminals from the repository root.
+### 1. Configure the environment
+
+From the repository root, create your local environment file from the template:
 
 ```bash
 cp .env.example .env
 ```
 
-### Backend
+Set `DIGITALOCEAN_MODEL_ACCESS_KEY` in `.env` to an inference access key
+available to your DigitalOcean account. Keep this file private; it is ignored
+by Git. `BACKEND_URL` defaults to `http://localhost:8000` and can be changed if
+the frontend will use a backend at a different address.
+
+### 2. Install dependencies
+
+Create and activate one virtual environment, then install both backend and
+frontend dependencies:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -r backend/requirements.txt -r frontend/requirements.txt
+```
+
+### 3. Start the backend
+
+In the first terminal, from the repository root:
+
+```bash
+source .venv/bin/activate
 set -a
 source .env
 set +a
@@ -63,13 +81,12 @@ is `backend/experiments.sqlite3`; set `EXPERIMENTS_DB_PATH` to use a different
 file. Jobs run as in-process FastAPI background tasks, so keep the backend
 running while experiments are executing.
 
-### Frontend
+### 4. Start the frontend
 
-In the second terminal:
+Open a second terminal at the repository root:
 
 ```bash
 source .venv/bin/activate
-pip install -r frontend/requirements.txt
 set -a
 source .env
 set +a
@@ -103,16 +120,4 @@ The sidebar lists previous experiments and lets you reopen their saved
 results. To use a different backend address, update `BACKEND_URL` in `.env`
 before starting Streamlit.
 
-Run frontend tests from the `frontend/` directory:
-
-```bash
-../.venv/bin/python -m pytest
-```
-
-## Run backend tests
-
-```bash
-source .venv/bin/activate
-cd backend
-pytest
-```
+Automated test files are kept locally and are not included in this repository.

@@ -6,3 +6,5 @@ __pycache__/
 .streamlit/secrets.toml
 backend/*.sqlite3*
 /docs/
+/backend/tests/
+/frontend/tests/
